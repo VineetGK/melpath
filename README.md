@@ -1,0 +1,65 @@
+# melpath
+
+Multimodal survival prediction in melanoma from clinical, RNA-seq and whole-slide image data.
+
+**Question:** do H&E slide features improve overall-survival prediction beyond clinical variables?
+
+> **Status: in progress.** The data pipeline, models and tests are complete. The full evaluation is
+> running, and no performance results are reported yet. The [analysis plan](docs/analysis_plan.md) was
+> written before any survival model was fitted.
+
+## Data
+
+All sources are public. Nothing is redistributed here; the pipeline downloads what it needs.
+
+| Source | Use | Size |
+|---|---|---|
+| TCGA-SKCM via cBioPortal | clinical and RNA | 454 patients, 220 deaths, 25 tissue source sites |
+| TCGA-SKCM via GDC and NCI Imaging Data Commons | H&E diagnostic slides | 455 slides, 417 patients |
+| DFCI anti-PD-1 cohort (Liu et al., Nat Med 2019) via cBioPortal | external test of the RNA model | 121 patients, 62 deaths |
+
+416 TCGA patients have all three data types.
+
+## Design
+
+- **Survival starts at tissue collection, not diagnosis.** Half of patients were sampled about a year or
+  more after diagnosis. Counting that time as follow-up would introduce immortal time bias.
+- **Slides are read remotely.** The full archive is about 590 GB. The reader fetches a small overview, finds
+  tissue, and requests up to 256 random patches per slide at 20x, roughly 13 GB in total. Only features
+  and previews are kept.
+- **Features** come from [Phikon](https://huggingface.co/owkin/phikon), a pathology foundation model
+  (check its licence before reuse).
+- **Models:** ridge Cox for clinical and RNA data, attention-based multiple instance learning for slides,
+  and stacked combinations trained on inner out-of-fold predictions.
+- **Evaluation:** repeated 5-fold and leave-site-out validation, paired bootstrap intervals, 2-year
+  calibration and Brier score.
+
+## Run it
+
+Needs [uv](https://docs.astral.sh/uv/). An NVIDIA GPU is recommended; 4 GB of memory is enough.
+
+```
+uv sync
+uv run melpath cohort
+uv run --no-project --python 3.12 --with idc-index python scripts/build_mirror_manifest.py
+uv run melpath slides
+uv run melpath evaluate
+uv run melpath attention
+uv run pytest
+```
+
+Slide extraction can be stopped and resumed. Outputs go to `reports/`.
+
+## Limitations
+
+- Many patients have a slide labelled primary tumor but RNA from a metastasis, and some of those labels look
+  doubtful. No pathologist has reviewed the slides.
+- No external cohort tests the slide model.
+- The external RNA cohort starts its clock at treatment, so it tests transportability only.
+- Phikon was pretrained, without labels, on TCGA slides that may include these.
+- Research code only. Not for clinical use.
+
+## Layout
+
+`src/melpath/`: `cohort.py` (clinical and RNA database), `slides.py` (slide reading and features),
+`models.py`, `metrics.py`, `evaluate.py`, `figures.py`, `net.py` (HTTP), `cli.py`.
