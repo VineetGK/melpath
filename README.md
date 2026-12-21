@@ -6,7 +6,8 @@ Multimodal survival prediction in melanoma from clinical, RNA-seq and whole-slid
 
 > **Status: in progress.** The data pipeline, models and tests are complete. The full evaluation is
 > running, and no performance results are reported yet. The [analysis plan](docs/analysis_plan.md) was
-> written before any survival model was fitted.
+> written before any survival model was fitted;
+> dated amendments were added before any results were viewed.
 
 ## Data
 
@@ -17,6 +18,7 @@ All sources are public. Nothing is redistributed here; the pipeline downloads wh
 | TCGA-SKCM via cBioPortal | clinical and RNA | 454 patients, 220 deaths, 25 tissue source sites |
 | TCGA-SKCM via GDC and NCI Imaging Data Commons | H&E diagnostic slides | 455 slides, 417 patients |
 | DFCI anti-PD-1 cohort (Liu et al., Nat Med 2019) via cBioPortal | external test of the RNA model | 121 patients, 62 deaths |
+| CPTAC-CM via NCI Imaging Data Commons and GDC | external test of the slide model | 68 patients, 26 deaths |
 
 416 TCGA patients have all three data types.
 
@@ -45,6 +47,8 @@ uv run --no-project --python 3.12 --with idc-index python scripts/build_mirror_m
 uv run melpath slides
 uv run melpath evaluate
 uv run melpath attention
+uv run melpath cptac
+uv run melpath external
 uv run pytest
 ```
 
@@ -52,9 +56,9 @@ Slide extraction can be stopped and resumed. Outputs go to `reports/`.
 
 ## Limitations
 
-- Many patients have a slide labelled primary tumor but RNA from a metastasis, and some of those labels look
-  doubtful. No pathologist has reviewed the slides.
-- No external cohort tests the slide model.
+- 187 patients have a slide labelled primary tumor but RNA from a metastasis. The pattern by hospital suggests
+  mislabelled slides. No model uses that label, but no pathologist has reviewed the slides.
+- The external slide cohort is small (26 deaths), so it can only detect large effects.
 - The external RNA cohort starts its clock at treatment, so it tests transportability only.
 - Phikon was pretrained, without labels, on TCGA slides that may include these.
 - Research code only. Not for clinical use.
@@ -62,4 +66,4 @@ Slide extraction can be stopped and resumed. Outputs go to `reports/`.
 ## Layout
 
 `src/melpath/`: `cohort.py` (clinical and RNA database), `slides.py` (slide reading and features),
-`models.py`, `metrics.py`, `evaluate.py`, `figures.py`, `net.py` (HTTP), `cli.py`.
+`cptac.py` (external slide test), `models.py`, `metrics.py`, `evaluate.py`, `figures.py`, `net.py` (HTTP), `cli.py`.

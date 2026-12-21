@@ -40,3 +40,16 @@ No outcomes leak, but slide results may be slightly optimistic compared with uns
 with a "primary" barcode (01Z) look like lymph node tissue, so the barcode tissue type may be unreliable. The
 tissue-match sensitivity analysis uses those labels and should be read with that in mind. No pathologist has
 reviewed the slides.
+
+**Second amendment, 2026-12-21, before the evaluation was run or any results were viewed.** 187 of 417 patients
+have a slide labelled primary but RNA from a metastasis. 185 of them have only metastatic samples in TCGA, and
+they cluster by hospital (88 of 94 at site EE), which suggests mislabelled slides. The planned tissue-match
+subset therefore largely selects by hospital. It is kept as planned, and one check is added: clinical and slide
+models refitted in patients whose profiled tissue is a metastasis. No model uses the slide barcode as an input.
+
+**Third amendment, 2026-12-21, before any results were viewed.** An external test of the slide model is added,
+replacing the statement above that none exists. CPTAC-CM has 68 patients with tumor slides and survival
+(26 deaths). One slide per patient is used: the first by barcode, preferring slides marked tumor. `slide_mil` is
+trained once on all TCGA patients and scored unchanged. Its C-index is the external result of interest.
+`slide_mean`, a reduced clinical model (age, sex, stage) and its stack with `slide_mil` are secondary. With 26
+deaths this test can only detect large effects. CPTAC survival is measured from diagnosis.

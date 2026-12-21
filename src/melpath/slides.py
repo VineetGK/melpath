@@ -60,6 +60,19 @@ def tissue_mask(rgb: np.ndarray) -> np.ndarray:
     return opening((sat > cut) & ok & ~pen, disk(1))
 
 
+def tissue_fraction(mask, rows: int, cols: int, h: float, w: float) -> np.ndarray:
+    """Share of tissue in each patch position; h, w are the patch size in mask pixels."""
+    out = np.zeros((rows, cols), np.float32)
+    for r in range(rows):
+        y = int(r * h)
+        band = mask[y : max(int((r + 1) * h), y + 1)]
+        for c in range(cols):
+            x = int(c * w)
+            v = band[:, x : max(int((c + 1) * w), x + 1)]
+            out[r, c] = v.mean() if v.size else 0
+    return out
+
+
 def sample_runs(tissue: np.ndarray, n_patches: int, rng, run: int = RUN, min_frac=0.5):
     """Pick random horizontal runs of patches; return [(row, col, keep flags)].
 
@@ -188,15 +201,7 @@ def read_slide(rec: dict, n_patches: int = 256, seed: int = 0, manifest: dict | 
 
             tw, th = base.tilewidth, base.tilelength
             nc, nr = base.imagewidth // (tw * k), base.imagelength // (th * k)
-            frac = np.zeros((nr, nc), np.float32)
-            for r in range(nr):
-                y0, y1 = int(r * th * k / ds), max(int((r + 1) * th * k / ds), int(r * th * k / ds) + 1)
-                band = mask[y0:y1]
-                for c in range(nc):
-                    x0 = int(c * tw * k / ds)
-                    v = band[:, x0 : max(int((c + 1) * tw * k / ds), x0 + 1)]
-                    frac[r, c] = v.mean() if v.size else 0
-
+            frac = tissue_fraction(mask, nr, nc, th * k / ds, tw * k / ds)
             rng = np.random.default_rng([seed, zlib.crc32(rec["slide_id"].encode())])
             patches, coords = [], []
             runs = sample_runs(frac, n_patches, rng)

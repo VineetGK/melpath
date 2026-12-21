@@ -140,6 +140,20 @@ def external_rna(data: Path, p, rna, n=1000):
             "coefficients": m.cox.params_.to_dict()}
 
 
+def subgroup(ds, keep, repeats, boots):
+    """Refit and cross-validate clinical and slide models within a subset of patients."""
+    sub = ds.subset(keep)
+    folds = np.stack([fold_ids(sub.e, 5, s) for s in range(repeats)])
+    risks: dict = {}
+    for s in range(repeats):
+        r, _ = cross_validate(sub, folds[s], s, base=("clinical", "slide_mean", "slide_mil"),
+                              fusions={"clinical+slide": FUSIONS["clinical+slide"]})
+        for k, v in r.items():
+            risks.setdefault(k, []).append(v)
+    return {"n": len(sub.t), "events": int(sub.e.sum()),
+            **summarise(bootstrap(sub.t, sub.e, risks, folds, boots))}
+
+
 def run(data: Path, out: Path, repeats: int = 5, boots: int = 1000):
     from .figures import make_figures
 
@@ -183,16 +197,8 @@ def run(data: Path, out: Path, repeats: int = 5, boots: int = 1000):
     met = slides["slide_id"].str[13:15].ne("01").groupby(slides["patient_id"]).agg(["min", "max"])
     met = met.reindex(ds.d.index)
     same = ((met["min"] == met["max"]) & (met["max"] == ds.d["metastatic_sample"].astype(bool))).to_numpy()
-    sub = ds.subset(same)
-    f = np.stack([fold_ids(sub.e, 5, s) for s in range(repeats)])
-    rr: dict = {}
-    for s in range(repeats):
-        r2, _ = cross_validate(sub, f[s], s, base=("clinical", "slide_mean", "slide_mil"),
-                               fusions={"clinical+slide": FUSIONS["clinical+slide"]})
-        for k in r2:
-            rr.setdefault(k, []).append(r2[k])
-    res["tissue_matched"] = {"n": len(sub.t), "events": int(sub.e.sum()),
-                             **summarise(bootstrap(sub.t, sub.e, rr, f, boots))}
+    res["tissue_matched"] = subgroup(ds, same, repeats, boots)
+    res["metastatic_tissue"] = subgroup(ds, ds.d["metastatic_sample"].eq(1).to_numpy(), repeats, boots)
 
     pred = pd.DataFrame({k: np.mean([pd.Series(x).rank(pct=True) for x in v], 0) for k, v in risks.items()},
                         index=ds.d.index).assign(time=ds.t, event=ds.e, site_fold=sf)
@@ -201,5 +207,5 @@ def run(data: Path, out: Path, repeats: int = 5, boots: int = 1000):
     (out / "results.json").write_text(json.dumps(res, indent=1))
     make_figures(res, pred, out)
     print(json.dumps({k: res[k] for k in ("cross_validation", "leave_site_out", "external_rna_dfci",
-                                          "tissue_matched")}, indent=1))
+                                          "tissue_matched", "metastatic_tissue")}, indent=1))
     return res

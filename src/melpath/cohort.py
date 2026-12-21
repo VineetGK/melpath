@@ -87,7 +87,7 @@ def signature_scores(x: pd.DataFrame) -> pd.DataFrame:
 
 def parse_stage(s: pd.Series) -> pd.Series:
     """'Stage IIIC' -> 3. 'Stage 0' and 'I/II NOS' are ambiguous here and become missing."""
-    m = s.str.extract(r"^Stage (IV|III|II|I)[ABC]?$")[0]
+    m = s.str.extract(r"^Stage (IV|III|II|I)[ABCD]?$")[0]
     return m.map({"I": 1, "II": 2, "III": 3, "IV": 4}).astype(float)
 
 

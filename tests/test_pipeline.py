@@ -184,3 +184,38 @@ def test_folds_balance_deaths_and_cover_everyone():
     e = np.array([1] * 53 + [0] * 48)
     f = evaluate.fold_ids(e, 5, 0)
     assert np.ptp(np.bincount(f)) <= 1 and np.ptp(np.bincount(f[e == 1])) <= 1
+
+
+def test_frame_walk_finds_every_tile_and_rejects_corruption():
+    from melpath.cptac import ITEM, parse_frames
+
+    tiles = [rng.bytes(n) for n in (10, 24, 6)]
+    blob = b"head" + b"".join(ITEM + len(t).to_bytes(4, "little") + t for t in tiles)
+    assert [blob[o : o + n] for o, n in parse_frames(blob, 4, 3)] == tiles
+    with pytest.raises(ValueError):
+        parse_frames(blob, 5, 3)
+
+
+def test_tissue_fraction_maps_mask_to_patches():
+    mask = np.zeros((20, 30), bool)
+    mask[:10, 10:20] = True
+    assert slides.tissue_fraction(mask, 2, 3, 10, 10).tolist() == [[0, 1, 0], [0, 0, 0]]
+
+
+def test_decode_tile_handles_both_formats():
+    import imagecodecs
+
+    from melpath.cptac import decode_tile
+
+    im = np.zeros((64, 64, 3), np.uint8)
+    im[:, :32] = (200, 120, 180)
+    for data in (imagecodecs.jpeg8_encode(im, level=95), imagecodecs.jpeg2k_encode(im, codecformat="j2k", level=0)):
+        assert np.abs(decode_tile(data)[:, 4:28].astype(int) - (200, 120, 180)).max() < 6
+
+
+@pytest.mark.parametrize(("mpp", "tiles"), [(0.4942, 1), (0.3225, 2), (0.25, 2)])
+def test_external_patches_cover_the_same_width_as_training_patches(mpp, tiles):
+    from melpath.cptac import patch_layout
+
+    k, crop = patch_layout(mpp, 240)
+    assert k == tiles and 117 < crop * mpp < 122

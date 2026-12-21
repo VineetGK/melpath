@@ -1,4 +1,4 @@
-"""Command line: melpath cohort | slides | evaluate | attention."""
+"""Command line: melpath cohort | slides | evaluate | attention | cptac | external."""
 
 import argparse
 import json
@@ -7,7 +7,7 @@ from pathlib import Path
 
 def main():
     ap = argparse.ArgumentParser(prog="melpath", description=__doc__)
-    ap.add_argument("step", choices=["cohort", "slides", "evaluate", "attention"])
+    ap.add_argument("step", choices=["cohort", "slides", "evaluate", "attention", "cptac", "external"])
     ap.add_argument("--data", type=Path, default=Path("data"))
     ap.add_argument("--out", type=Path, default=Path("reports"))
     ap.add_argument("--workers", type=int, default=4)
@@ -27,6 +27,12 @@ def main():
         from .evaluate import Dataset
         from .figures import attention_figure
         attention_figure(Dataset(a.data), a.data, a.out)
+    elif a.step == "cptac":
+        from .cptac import extract
+        extract(a.data)
+    elif a.step == "external":
+        from .cptac import evaluate
+        evaluate(a.data, a.out)
     else:
         from .evaluate import run
         run(a.data, a.out)

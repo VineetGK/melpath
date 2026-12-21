@@ -1,4 +1,4 @@
-"""List the TCGA-SKCM diagnostic slides mirrored by the NCI Imaging Data Commons (CC BY 3.0).
+"""List the TCGA-SKCM diagnostic and CPTAC-CM slides mirrored by the NCI Imaging Data Commons (CC BY).
 
 Run once:  uv run --no-project --python 3.12 --with idc-index python scripts/build_mirror_manifest.py
 """
@@ -15,4 +15,10 @@ duckdb.sql(f"""copy (select PatientID as patient_id, SeriesDescription as descri
     series_aws_url as url from read_parquet('{index}')
     where collection_id = 'tcga_skcm' and SeriesDescription like 'FFPE%DX%' order by 1, 2, 3)
     to '{out.as_posix()}' (header)""")
-print(sum(1 for _ in out.open()) - 1, "series")
+print(sum(1 for _ in out.open()) - 1, "TCGA series")
+out = Path("data/raw/idc_cptac_slides.csv")
+duckdb.sql(f"""copy (select PatientID as patient_id, SeriesDescription as description,
+    series_aws_url as url from read_parquet('{index}')
+    where collection_id = 'cptac_cm' and Modality = 'SM' and SeriesDescription != 'HE normal'
+    order by 1, 2 desc, 3) to '{out.as_posix()}' (header)""")
+print(sum(1 for _ in out.open()) - 1, "CPTAC series")
