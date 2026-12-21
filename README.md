@@ -4,10 +4,15 @@ Multimodal survival prediction in melanoma from clinical, RNA-seq and whole-slid
 
 **Question:** do H&E slide features improve overall-survival prediction beyond clinical variables?
 
-> **Status: in progress.** The data pipeline, models and tests are complete. The full evaluation is
-> running, and no performance results are reported yet. The [analysis plan](docs/analysis_plan.md) was
-> written before any survival model was fitted;
-> dated amendments were added before any results were viewed.
+**Answer: not reliably, in this study.** Adding slides raised the cross-validated C-index from 0.570 to 0.596
+(gain 0.026, 95% CI -0.006 to 0.060), and the gain did not carry over to held-out hospitals or an external
+cohort. RNA signatures did help within TCGA (clinical + RNA 0.672, gain 0.102, 95% CI 0.059 to 0.149), but the
+RNA model was not shown to work in a separate immunotherapy cohort (0.553, 95% CI 0.470 to 0.627).
+
+![C-index by model](reports/fig1_discrimination.png)
+
+Full results: [report](reports/REPORT.md). The [analysis plan](docs/analysis_plan.md) was written before any
+survival model was fitted; dated amendments were added before any results were viewed.
 
 ## Data
 
